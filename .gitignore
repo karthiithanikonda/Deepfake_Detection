@@ -1,0 +1,60 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---------- Virtual environments ----------
+.venv/
+venv/
+env/
+
+# ---------- Secrets (never commit) ----------
+.env
+.env.*
+!.env.example
+
+# ---------- Datasets ----------
+data/raw/
+data/processed/
+data/*.zip
+datasets/
+
+# ---------- Trained weights and checkpoints ----------
+models/weights/*
+!models/weights/.gitkeep
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# ---------- Experiment tracking ----------
+mlruns/
+wandb/
+
+# ---------- Uploads, outputs, logs ----------
+uploads/
+temp/
+outputs/
+reports_generated/
+*.log
+logs/
+
+# ---------- Jupyter / Colab ----------
+.ipynb_checkpoints/
+
+# ---------- Frontend ----------
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# ---------- Editors / OS ----------
+.vscode/*
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
