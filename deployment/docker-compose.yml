@@ -1,0 +1,33 @@
+# Database only:   docker compose --env-file .env -f deployment/docker-compose.yml up -d db
+# Database + app:  docker compose --env-file .env -f deployment/docker-compose.yml --profile app up -d --build
+name: deepfake
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: deepfake
+      POSTGRES_DB: deepfake_db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deepfake -d deepfake_db"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    profiles: ["app"]
+    build: {context: .., dockerfile: deployment/Dockerfile}
+    depends_on: {db: {condition: service_healthy}}
+    ports: ["127.0.0.1:8001:8001"]
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql://deepfake:${POSTGRES_PASSWORD}@db:5432/deepfake_db
+      SECRET_KEY: ${SECRET_KEY:-}  # the app refuses to start in production without it
+    volumes:
+      - ../models/checkpoints:/app/models/checkpoints:ro
+      - results:/app/backend/fullstack_results
+    restart: unless-stopped
+
+volumes: {database: {}, results: {}}

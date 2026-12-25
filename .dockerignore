@@ -1,0 +1,10 @@
+.git
+.venv
+.env
+data
+**/node_modules
+**/__pycache__
+models/checkpoints
+backend/fullstack_uploads
+backend/fullstack_results
+backend/fullstack_data

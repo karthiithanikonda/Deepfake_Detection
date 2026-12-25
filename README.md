@@ -1,87 +1,132 @@
-Multimodal AI-Based Deepfake Detection and Media Forensics
+# Multimodal Deepfake Detection and Media Forensics
 
-An academic project that analyzes an uploaded video and its audio track to estimate whether the media has been manipulated, using deep learning on both modalities.
+Upload a video, a voice recording, or both. The app scores the face and the sound separately, combines them, shows
+the evidence behind the result and creates a PDF report. Results are AI-generated assessments, not definitive proof
+of manipulation.
 
-Status: Work in progress (Phase 2 of 18). No models have been trained and no results exist yet. This README will be updated as each phase is completed.
+- **Models:** VideoDeepfakeNet, MobileNetV3-Small and AudioNet (trained in this project), plus the two original
+  FakeAVCeleb Xception checkpoints. YuNet finds the faces.
+- **Back end:** FastAPI, SQLAlchemy, Alembic, PostgreSQL. **Web page:** React and Vite.
+- **Measured quality:** [MODEL_EVALUATION_REPORT.md](docs/MODEL_EVALUATION_REPORT.md). On all 3,216 held-out FakeAVCeleb
+  clips the combined result catches 94% of fakes and wrongly flags 4% of fully real clips. Strongly compressed videos and
+  material from other sources are much harder.
+- **State of the project:** [PROJECT_COMPLETION_STATUS.md](docs/PROJECT_COMPLETION_STATUS.md)
 
-Planned Features
+## Set up on Windows
 
-Video deepfake detection (EfficientNet-B0 and Vision Transformer)
+Run every command in PowerShell from the project folder.
 
-Synthetic speech detection (Audio CNN on mel spectrograms)
+### 1. Programs
 
-Audio-video fusion (score-level, feature-level, attention-based)
+Python 3.12, Node.js 20 or newer, and FFmpeg:
 
-Explainability: Grad-CAM, suspicious-frame ranking
+```powershell
+winget install Gyan.FFmpeg
+ffprobe -version        # open a new terminal first; this must print a version
+```
 
-FastAPI backend, PostgreSQL, JWT authentication
+### 2. Python packages
 
-React dashboard with analysis history and downloadable reports
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-Docker-based deployment
+### 3. Model files
 
-Scope and Limitations
+These are not on GitHub because of their size. Copy them into `models/checkpoints/`:
 
-Audio detection targets synthetic speech (TTS / voice conversion), not general audio tampering.
+| File | Source |
+|---|---|
+| `phase12_video_best.pt`, `audio_v2_best.pt`, `image_v2_best.pt` | trained in this project, used by the app |
+| `phase13_audio_best.pt`, `phase14_image_best.pt`, `phase18_fusion_meta_model_20261215_185018.joblib` | earlier models of this project, only used by the tests |
+| `Xception_realA_fakeC.pt` (video), `Xception_realA_fakeB.pt` (audio) | the FakeAVCeleb authors' repository |
 
-Fusion is trained only on datasets where audio and video are genuinely paired. Independent audio and video datasets are never artificially combined.
+`face_detection_yunet_n_320.onnx` and `fusion_calibration_v3.json` are part of the repository.
 
-Deepfake detectors often generalize poorly across datasets. Cross-dataset results will be reported honestly.
+### 4. Database
 
-Videos without audio are handled by a documented video-only fallback and are never assumed to be fake.
+1. Install PostgreSQL 16 from https://www.postgresql.org/download/windows/ and keep port 5432. Stack Builder is not needed.
+2. Double-click `scripts\setup_database.bat` and type the password you chose during the installation.
 
-Project Structure
+It creates the user `deepfake`, the database `deepfake_db` and the tables, and writes the address with a new random
+password to `.env`, which Git ignores. Without this step the app uses a local SQLite file and says so on the dashboard.
 
-Deepfake_Detection/
-├── frontend/         React + Vite user interface
-├── backend/          FastAPI application (auth, upload, detection, history)
-├── preprocessing/    Frame, face and audio preprocessing
-├── models/           PyTorch model definitions
-├── training/         Training scripts (run on Google Colab GPU)
-├── evaluation/       Metrics, confusion matrices, ROC curves
-├── explainability/   Grad-CAM, suspicious frames
-├── tests/            Unit and integration tests
-├── database/         PostgreSQL schema
-├── deployment/       Docker configuration
-├── notebooks/        Google Colab notebooks
-├── configs/          Project configurations
-├── scripts/          Utility scripts
-└── data/             Dataset organization
+`.env.example` lists all other settings. Set your own `SECRET_KEY` before running the app for other people. With Docker Desktop, the
+database can run in a container instead: fill in `.env` from `.env.example`, then
+`docker compose --env-file .env -f deployment/docker-compose.yml up -d db`. The Docker files have not been tested yet.
 
-Development Environment
+### 5. Web page
 
-Item
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run build
+cd ..
+```
 
-Value
+### 6. Start
 
-Python
+```powershell
+.\scripts\start_app.bat
+```
 
-3.12.0 (original spec said 3.11; deviation recorded)
+The page http://127.0.0.1:8001 opens by itself when the app is ready. Keep the PowerShell window open while you use
+it: closing the window or pressing Ctrl+C stops the app. Create an account to begin. The API documentation is at http://127.0.0.1:8001/docs.
 
-Editor
+For work on the web page, also run `npm.cmd run dev` in `frontend` and open http://127.0.0.1:5173.
 
-Visual Studio Code
+To run everything in Docker instead: `docker compose --env-file .env -f deployment/docker-compose.yml --profile app up -d --build`
 
-Training
+## Tests
 
-Google Colab (GPU)
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+```
 
-Inference
+The tests use a temporary SQLite database. Optional settings: `$env:DEEPFAKE_SAMPLES` is the folder that holds
+`RealVideo-RealAudio` and the other categories, for the tests with real clips. `$env:TEST_DATABASE_URL` is an **empty**
+PostgreSQL database. `frontend/e2e/run.mjs` clicks through the whole app in a browser; its first lines say how to run it.
 
-Local CPU
+## Repeat the training
 
-Setup
+`training/audio/train_audio_v2.py` and `training/image/train_image_v2.py` start with a description and the command. On four processor
+cores the audio model took 45 minutes and the frame model 45 minutes. Each writes a new file and leaves the earlier models alone.
 
-Installation instructions will be added after dependencies are finalized (Phase 2, later steps).
+## Repeat the evaluation
 
-Datasets
+The dataset is FakeAVCeleb v1.2, requested from its authors. The clip lists are in `evaluation/results_v3/`.
 
-Datasets are not included in this repository. Sources, licenses, sample counts and splits will be documented in data/README.md in Phase 3.
+```powershell
+$py = ".\.venv\Scripts\python.exe"; $data = "data\raw\FakeAVCeleb\FakeAVCeleb_v1.2\FakeAVCeleb_v1.2"
+& $py -m evaluation.score_clips --root $data --list evaluation\results_v3\validation_clips.txt --out val.csv
+& $py -m training.fusion.calibrate_fusion --scores val.csv
+& $py -m evaluation.score_clips --root $data --list evaluation\results_v3\test_clips.txt --out test.csv
+& $py -m evaluation.evaluate_pipeline --scores test.csv --out evaluation\results_v3
+```
 
-Results
+## Where things are
 
-Not available yet. Only experimentally obtained results will be reported here.
+| Folder | Contents |
+|---|---|
+| `backend/` | `main.py` (API), `core/` (settings, accounts), `database/` (tables), `schemas/` (request and response formats), `services/` (models and fusion, background work, PDF report) |
+| `frontend/` | `src/` holds the web pages, `e2e/` a click-through check in a browser |
+| `preprocessing/` | `media.py` (frames, faces, sound) and `dataset/` (dataset preparation and split) |
+| `models/` | `architectures/` (original Xception) and `checkpoints/` (model files) |
+| `training/` | `video/`, `audio/`, `image/` and `fusion/` |
+| `evaluation/` | scoring and evaluation scripts, `results_v3/` with numbers and plots, `earlier_phases/` kept as a record |
+| `explainability/` | Grad-CAM heatmaps |
+| `database/migrations/` | Alembic database migrations |
+| `scripts/` | start the app, connect PostgreSQL |
+| `tests/` | automated tests |
+| `deployment/` | Docker files |
+| `docs/` | reports and documentation |
+| `configs/` | settings of the earlier phases |
+| `data/` | place for the dataset, which is not included |
 
-License and Data Usage
+## Third-party parts
 
-Project license: to be decided. Datasets remain subject to their original licenses and are for academic use only.
+- YuNet face detector by Shiqi Yu, BSD 3-Clause, from https://github.com/ShiqiYu/libfacedetection.train
+- `xception_origin.py` and the two Xception checkpoints from the FakeAVCeleb repository, MIT
+- FakeAVCeleb dataset, under its own research licence. Do not publish its clips.

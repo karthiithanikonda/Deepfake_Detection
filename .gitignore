@@ -58,3 +58,16 @@ frontend/.vite/
 .idea/
 .DS_Store
 Thumbs.db
+
+# ---------- Full-stack app data (uploads, results, database, keys) ----------
+backend/fullstack_uploads/
+backend/fullstack_results/
+backend/fullstack_data/
+*.joblib
+models/checkpoints/backups/
+*.sqlite3
+frontend/dist/
+.pytest_cache/
+
+# Small open-source face detector (BSD 3-Clause), needed to run the app
+!models/checkpoints/face_detection_yunet_n_320.onnx

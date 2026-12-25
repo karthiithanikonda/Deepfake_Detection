@@ -44,3 +44,4 @@ reportlab==4.4.1
 # --- Testing ---
 pytest==8.3.5
 httpx==0.28.1
+pypdf==5.4.0

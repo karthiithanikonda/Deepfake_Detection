@@ -1,0 +1,33 @@
+{
+  "fitted_on": "402 clips from the validation split",
+  "visual": {
+    "features": [
+      "video_net",
+      "image_net",
+      "xception_video"
+    ],
+    "weights": [
+      0.104084,
+      0.911925,
+      0.0
+    ],
+    "intercept": -1.385142,
+    "clips": 402
+  },
+  "audio": {
+    "features": [
+      "audio_net",
+      "xception_audio"
+    ],
+    "weights": [
+      1.196807,
+      0.101298
+    ],
+    "intercept": -0.547068,
+    "clips": 402
+  },
+  "fusion": {
+    "rule": "1-(1-video)*(1-audio)",
+    "threshold": 0.686257
+  }
+}

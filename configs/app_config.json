@@ -1,0 +1,41 @@
+{
+  "application": {
+    "name": "Multimodal Deepfake Detection",
+    "version": "2.0.0",
+    "api_host": "127.0.0.1",
+    "api_port": 8001,
+    "frontend_dev_port": 5173,
+    "max_upload_mb": 500,
+    "allowed_extensions": [".mp4", ".mov", ".avi", ".mkv", ".webm"]
+  },
+  "preprocessing": {
+    "version": "phase9_aligned_stft512_crop160",
+    "frame_count": 4,
+    "phase9_crop_size": 160,
+    "model_input_size": 224,
+    "rgb_mean": [0.4489, 0.3352, 0.3106],
+    "rgb_std": [0.2380, 0.1965, 0.1962],
+    "audio_sample_rate": 16000,
+    "stft_nperseg": 512,
+    "stft_noverlap": 384
+  },
+  "checkpoints": {
+    "video": "models/checkpoints/phase12_video_best.pt",
+    "audio": "models/checkpoints/phase13_audio_best.pt",
+    "image": "models/checkpoints/phase14_image_best.pt",
+    "fusion": "models/checkpoints/phase18_fusion_meta_model_20261215_185018.joblib"
+  },
+  "class_mapping": {
+    "FAKE": 0,
+    "REAL": 1
+  },
+  "fusion": {
+    "method": "LogisticRegression + StandardScaler",
+    "features": [
+      "video_fake_probability",
+      "audio_fake_probability",
+      "image_fake_probability"
+    ],
+    "threshold_fake_probability": 0.51
+  }
+}
