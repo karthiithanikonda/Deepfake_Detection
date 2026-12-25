@@ -80,6 +80,8 @@ All are separate files. The earlier checkpoints were not changed.
   from the original FakeAVCeleb video checkpoint on the same 3,434 training clips plus three compressed copies of each. On compressed
   validation copies its ROC-AUC is 0.883, and 0.836 at half the picture size. The frame model reaches 0.816 and 0.753 there. On
   normal clips the frame model stays better (0.969 against 0.916), so each model is used where it is stronger.
+  Two more tries, a smaller model and a second training round with blended faces, brought no gain and were dropped. More
+  progress here needs more real videos to learn from.
 
 ## How it was measured
 

@@ -76,7 +76,8 @@ def main() -> None:
         "fitted_on": f"{len(rows)} clips from the validation split, and {len(copies)} compressed copies",
         "visual": visual, "visual_compressed": compressed, "audio": audio,
         "fusion": {"rule": "1-(1-video)*(1-audio)", "threshold": fusion_threshold(rows, visual, audio),
-                   "threshold_compressed": fusion_threshold(copies, compressed, audio, FALSE_ALARMS_COMPRESSED)}}, indent=2), encoding="utf-8")
+                   "threshold_compressed": fusion_threshold(
+                       copies, compressed, audio, FALSE_ALARMS_COMPRESSED)}}, indent=2), encoding="utf-8")
     print(args.out.read_text(encoding="utf-8"))
 
 

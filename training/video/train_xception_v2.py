@@ -10,9 +10,6 @@ model learns traces that survive compression and cannot use picture quality as a
 
 The lists hold one clip per line, relative to the dataset folder. The clips must come from the matching split.
 The new checkpoint is models/checkpoints/Xception_video_v2_best.pt.
-
-Add --second-round to continue from the new checkpoint. That round mixes pairs of faces, uses more compressed copies
-and saves Xception_video_v2_round2.pt.
 """
 import argparse
 import subprocess
@@ -123,8 +120,7 @@ def vary(face: np.ndarray, rng: np.random.Generator) -> np.ndarray:
 class Faces(Dataset):
     """One random face from a random clip, real and fake in turn, from the clip itself or a compressed copy."""
 
-    def __init__(self, clips: list[str], cache: Path, size: int, normal_share: float):
-        self.normal_share = normal_share
+    def __init__(self, clips: list[str], cache: Path, size: int):
         self.clips = {FAKE: [], REAL: []}
         for clip in clips:
             name = clip.replace("/", "__")
@@ -139,7 +135,7 @@ class Faces(Dataset):
     def __getitem__(self, index: int):
         rng, label = np.random.default_rng(), index % 2
         copies = self.clips[label][rng.integers(len(self.clips[label]))]
-        faces = copies[0] if rng.random() < self.normal_share or len(copies) == 1 else copies[rng.integers(1, len(copies))]
+        faces = copies[0] if rng.random() < 0.35 or len(copies) == 1 else copies[rng.integers(1, len(copies))]
         return _tensor_rgb(vary(faces[rng.integers(len(faces))], rng)), label
 
 
@@ -160,7 +156,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--validation-root", type=Path, help="when the validation clips are in another folder")
-    parser.add_argument("--second-round", action="store_true")
     parser.add_argument("--train", type=Path, required=True)
     parser.add_argument("--validation", type=Path, required=True)
     parser.add_argument("--cache", type=Path, default=Path("data/processed/faces_xception_v2"))
@@ -172,8 +167,6 @@ def main() -> None:
     args = parser.parse_args()
     torch.manual_seed(42)
     start, out, rate = CHECKPOINTS / "Xception_realA_fakeC.pt", CHECKPOINTS / "Xception_video_v2_best.pt", 1.5e-4
-    if args.second_round:
-        start, out, rate = out, CHECKPOINTS / "Xception_video_v2_round2.pt", 1e-4
 
     train_clips, validation_clips = ([line.strip() for line in p.read_text(encoding="utf-8").splitlines()
                                       if line.strip()] for p in (args.train, args.validation))
@@ -199,7 +192,7 @@ def main() -> None:
             areas[name] = round(float(roc_auc_score(truth, margins)), 4)
         return areas
 
-    faces = Faces(train_clips, args.cache, args.faces_per_epoch, 0.2 if args.second_round else 0.35)
+    faces = Faces(train_clips, args.cache, args.faces_per_epoch)
     loader = DataLoader(faces, 32, shuffle=True, num_workers=args.workers)
     weights = torch.load(start, map_location="cpu", weights_only=False)["state_dict"]
     model = xception(num_classes=2, pretrained="")
@@ -218,13 +211,9 @@ def main() -> None:
         total = 0.0
         for batch, label in loader:
             optimizer.zero_grad(set_to_none=True)
-            target = torch.nn.functional.one_hot(label, 2).float()
-            if args.second_round:  # blend each face with another one, so single people cannot be learned by heart
-                share, other = float(np.random.beta(0.4, 0.4)), torch.randperm(len(label))
-                batch, target = share * batch + (1 - share) * batch[other], share * target + (1 - share) * target[other]
             with torch.autocast("cpu", dtype=torch.bfloat16):
                 output = model(batch.to(memory_format=torch.channels_last))
-            loss = torch.nn.functional.cross_entropy(output.float(), target, label_smoothing=0.05)
+            loss = torch.nn.functional.cross_entropy(output.float(), label, label_smoothing=0.05)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
             optimizer.step()
