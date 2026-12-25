@@ -174,6 +174,14 @@ def test_real_clip_from_upload_to_report(client, user, analyse, samples, categor
                 table.analysis_id == item["analysis_id"])) == 0
 
 
+def test_compressed_video_gets_a_warning(client, user, analyse, samples, tmp_path):
+    clip = make(tmp_path / "forwarded.mp4", "-i", str(samples["RealVideo-RealAudio"]), "-c:v", "libx264", "-crf", "36")
+    item = analyse("video", video=clip)
+    assert "strongly compressed" in item["result"]["warning"]
+    pdf = client.get(f"/api/analyses/{item['analysis_id']}/report", headers=user)
+    assert "strongly compressed" in " ".join(PdfReader(BytesIO(pdf.content)).pages[0].extract_text().split())
+
+
 def test_video_with_separate_audio(analyse, samples, files):
     item = analyse("combined", video=samples["RealVideo-RealAudio"], audio=files["tone"])
     assert item["audio_filename"] == "tone.wav" and item["result"]["mode"] == "multimodal"

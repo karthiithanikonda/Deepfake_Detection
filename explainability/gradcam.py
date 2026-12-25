@@ -87,16 +87,17 @@ def explain_frames_gradcam(
     rgb_frames: list[np.ndarray],
     device: torch.device,
     timestamps: list[float] | None = None,
+    target_layer: torch.nn.Module | None = None,
 ) -> dict[str, Any]:
     """
     Generate Grad-CAM overlays and suspicious-frame ranking for sampled video frames.
 
-    Uses the Phase 14 MobileNetV3-Small model targeting class 0 (FAKE).
+    Targets class 0 (FAKE). The last MobileNetV3 layer is used unless another layer is given.
     """
     if not frame_tensors or len(frame_tensors) != len(rgb_frames):
         raise ValueError("frame_tensors and rgb_frames must have equal non-zero length.")
 
-    target_layer = image_model.features[-1]
+    target_layer = target_layer or image_model.features[-1]
     batch = torch.stack(frame_tensors).to(device)
     cams, probs = _compute_gradcam_for_layer(image_model, target_layer, batch, target_class=0)
 

@@ -71,3 +71,6 @@ frontend/dist/
 
 # Small open-source face detector (BSD 3-Clause), needed to run the app
 !models/checkpoints/face_detection_yunet_n_320.onnx
+
+# Output of scripts/run_tests.bat
+test_results.txt

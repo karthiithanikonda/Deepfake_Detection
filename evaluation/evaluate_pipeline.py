@@ -1,6 +1,6 @@
 """Measure the finished pipeline on held-out TEST scores and draw the plots.
 
-    python -m evaluation.evaluate_pipeline --scores test_scores.csv --out evaluation/results_v3
+    python -m evaluation.evaluate_pipeline --scores test_scores.csv --out evaluation/results_v4
 """
 import argparse
 import json
@@ -81,19 +81,24 @@ def main() -> None:
     rows = pd.concat([pd.read_csv(p) for p in args.scores], ignore_index=True)
     setup = pipeline.calibration()
     rows["category"] = rows.relative_path.str.split("/").str[0]
-    skipped = int(rows[pipeline.VISUAL_FEATURES + pipeline.AUDIO_FEATURES].isna().any(axis=1).sum())
-    rows = rows.dropna(subset=pipeline.VISUAL_FEATURES + pipeline.AUDIO_FEATURES)
-    rows["p_video"], rows["p_audio"] = probability(rows, setup["visual"]), probability(rows, setup["audio"])
-    rows["p_final"] = [pipeline.fuse(v, a) for v, a in zip(rows.p_video, rows.p_audio)]
+    visual = pipeline.VISUAL_FEATURES + pipeline.COMPRESSED_FEATURES
+    skipped = int(rows[visual + pipeline.AUDIO_FEATURES].isna().any(axis=1).sum())
+    rows = rows.dropna(subset=visual + pipeline.AUDIO_FEATURES)
+    # As in the app: strongly compressed videos are scored by the model that was trained for them.
+    rows["p_video"] = np.where(rows.compressed == 1, probability(rows, setup["visual_compressed"]),
+                               probability(rows, setup["visual"]))
+    rows["p_audio"] = probability(rows, setup["audio"])
+    rows["p_final"] = [pipeline.fuse(v, a, bool(c)) for v, a, c in zip(rows.p_video, rows.p_audio, rows.compressed)]
     rows["any_fake"] = rows[["video_fake", "audio_fake"]].max(axis=1)
 
-    out = {"clips": len(rows), "skipped": skipped, "models": {}, "single_models_auc": {}}
+    out = {"clips": len(rows), "skipped": skipped, "strongly_compressed": int(rows.compressed.sum()),
+           "models": {}, "single_models_auc": {}}
     for name, label, column in (("Video", "video_fake", "p_video"), ("Audio", "audio_fake", "p_audio"),
                                 ("Video and audio", "any_fake", "p_final")):
         truth, fake = rows[label].to_numpy(), rows[column].to_numpy()
         out["models"][name] = measure(truth, fake)
         draw(name, truth, fake, out["models"][name], args.out)
-    for label, features in (("video_fake", pipeline.VISUAL_FEATURES), ("audio_fake", pipeline.AUDIO_FEATURES)):
+    for label, features in (("video_fake", visual), ("audio_fake", pipeline.AUDIO_FEATURES)):
         for feature in features:
             out["single_models_auc"][feature] = roc_auc_score(rows[label], rows[feature])
     called = rows.assign(video=rows.p_video >= 0.5, audio=rows.p_audio >= 0.5, final=rows.p_final >= 0.5)

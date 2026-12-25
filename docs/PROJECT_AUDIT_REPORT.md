@@ -17,7 +17,7 @@ The original folder was not changed.
 |---|---|---|---|
 | Dataset files, manifest, splits | PASS, with known voice overlap | PASS | laptop files, see `evaluation/DATASET_REPORT.md` |
 | VideoDeepfakeNet, MobileNetV3, AudioNet | load and predict | PASS. The last two were trained again as separate v2 files | cloud, 3,618 clips |
-| Original Xception, video and audio | present, not used by the app | PASS: strict load, FAKE is output 0, REAL is output 1, scored on real clips | cloud, 3,618 clips |
+| Original Xception, video and audio | present, not used by the app | PASS: strict load, FAKE is output 0, REAL is output 1, scored on real clips. The video one was trained further as a separate v2 file | cloud, 3,618 clips |
 | Audio result | FAIL: decided by silence at the start of the clip | PASS: silence removed, model trained again without it | cloud, see `MODEL_EVALUATION_REPORT.md` |
 | Face detection | NOT IMPLEMENTED in the app (centre crop) | PASS, YuNet | cloud |
 | Fusion | needed video and audio together | PASS for both, video only, audio only, neither | cloud |
@@ -31,8 +31,8 @@ The original folder was not changed.
 | React pages | one dashboard page | PASS, all pages, desktop and phone width | cloud, Chromium |
 | PDF report | NOT IMPLEMENTED (JSON and Markdown) | PASS | cloud |
 | Evaluation with ROC and confusion matrix | PARTIALLY COMPLETED | PASS on all 3,216 test clips | cloud |
-| Automated tests | 6 tests | PASS, 36 tests, on SQLite and PostgreSQL | cloud |
-| Running on the laptop itself | earlier version ran there | PASS for start, page, account and database. Analysing a file there: NOT TESTED | laptop |
+| Automated tests | 6 tests | PASS, 39 tests, on SQLite and PostgreSQL. On the laptop the 36 tests of pipeline 3.0 passed, version 4.0 was not run there yet | cloud, laptop |
+| Running on the laptop itself | earlier version ran there | PASS for start, page, account and database, and for analysing real clips in the automated tests. Upload through the page there: NOT TESTED | laptop |
 | PostgreSQL on the laptop | not installed | PASS, version 16 installed, connected with `scripts/setup_database.bat` | laptop |
 | Docker files | present, SQLite | NOT TESTED: rewritten, no Docker engine was available | none |
 

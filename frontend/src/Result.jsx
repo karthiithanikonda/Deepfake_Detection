@@ -3,7 +3,7 @@ import { api } from "./api";
 import { dateTime, megabytes, Notice, Panel, percent, Progress, TYPE_NAMES } from "./ui";
 
 const MODEL_NAMES = {
-  video_net: "VideoDeepfakeNet", image_net: "MobileNetV3 frames", xception_video: "Xception video (original)",
+  video_net: "VideoDeepfakeNet", image_net: "MobileNetV3 frames", xception_video: "Xception video (for compressed videos)",
   audio_net: "AudioNet", xception_audio: "Xception audio (original)",
 };
 
@@ -125,6 +125,7 @@ export function AnalysisPage({ id, report }) {
         <div><span>Confidence</span><strong>{percent(result.confidence)}</strong><small>{result.strength}</small></div>
         <p>{result.explanation}</p>
       </section>
+      {result.warning && <Notice kind="warning">{result.warning}</Notice>}
       <p className="disclaimer">{result.disclaimer}</p>
       {report && <Panel title="File"><dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Panel>}
       <div className="two-columns"><Part title="Video" part={result.video} /><Part title="Audio" part={result.audio} /></div>

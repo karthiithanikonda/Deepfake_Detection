@@ -5,6 +5,9 @@ dataset definition, "fake if the video or the audio is fake":
 
     P(fake) = 1 - (1 - P(video fake)) * (1 - P(audio fake))
 
+Strong compression removes the small traces the frame model looks for. Videos below the limit in
+media.strongly_compressed are therefore scored by an Xception that was trained on compressed copies.
+
 A missing modality is left out and reported. It is never replaced by a made-up score.
 """
 from __future__ import annotations
@@ -37,15 +40,16 @@ from explainability.gradcam import (  # noqa: E402
     explain_frames_gradcam,
 )
 
-CALIBRATION_PATH = base.CHECKPOINTS / "fusion_calibration_v3.json"
-PIPELINE_VERSION = "3.0"
-VISUAL_FEATURES = ["video_net", "image_net", "xception_video"]
+CALIBRATION_PATH = base.CHECKPOINTS / "fusion_calibration_v4.json"
+PIPELINE_VERSION = "4.0"
+VISUAL_FEATURES = ["video_net", "image_net"]
+COMPRESSED_FEATURES = ["xception_video"]
 AUDIO_FEATURES = ["audio_net", "xception_audio"]
 DISCLAIMER = ("This is an AI-generated assessment. It is not definitive proof that the media is "
               "real or manipulated.")
 MODEL_FILES = {
     "video_net": "phase12_video_best.pt", "image_net": "image_v2_best.pt", "audio_net": "audio_v2_best.pt",
-    "xception_video": "Xception_realA_fakeC.pt", "xception_audio": "Xception_realA_fakeB.pt",
+    "xception_video": "Xception_video_v2_best.pt", "xception_audio": "Xception_realA_fakeB.pt",
 }
 LIMITATIONS = [
     "All models were trained and tested on FakeAVCeleb only. Results on other videos, other fake "
@@ -57,6 +61,8 @@ LIMITATIONS = [
     "Up to 16 frames and 60 seconds of sound are examined, not every moment of a long file.",
     "Lip movement and sound are not compared with each other. Audio-video sync is not checked.",
 ]
+COMPRESSION_WARNING = ("This video is strongly compressed, which hides the traces of a fake face. The video score is much "
+                       "less reliable here. Use the original file if you can get it.")
 
 
 @lru_cache(maxsize=1)
@@ -74,7 +80,8 @@ def project_models() -> dict[str, torch.nn.Module]:
 
 @lru_cache(maxsize=1)
 def xception_models() -> dict[str, torch.nn.Module]:
-    """The original FakeAVCeleb Xception checkpoints. Output 0 is FAKE and output 1 is REAL."""
+    """Video: the FakeAVCeleb Xception, trained further on compressed copies. Audio: the original checkpoint.
+    Output 0 is FAKE and output 1 is REAL."""
     out = {}
     for name in ("video", "audio"):
         filename = MODEL_FILES[f"xception_{name}"]
@@ -93,7 +100,8 @@ def calibration() -> dict:
     if not CALIBRATION_PATH.is_file():
         raise FileNotFoundError(f"Calibration missing: {CALIBRATION_PATH}. Run training/fusion/calibrate_fusion.py.")
     data = json.loads(CALIBRATION_PATH.read_text(encoding="utf-8"))
-    if data["visual"]["features"] != VISUAL_FEATURES or data["audio"]["features"] != AUDIO_FEATURES:
+    expected = {"visual": VISUAL_FEATURES, "visual_compressed": COMPRESSED_FEATURES, "audio": AUDIO_FEATURES}
+    if any(data[part]["features"] != features for part, features in expected.items()):
         raise RuntimeError("Calibration file does not match this version of the pipeline.")
     return data
 
@@ -183,7 +191,7 @@ def calibrated(kind: str, scores: dict[str, float]) -> float:
     return sigmoid(part["intercept"] + sum(w * scores[f] for w, f in zip(part["weights"], part["features"])))
 
 
-def fuse(video: float | None, audio: float | None) -> float:
+def fuse(video: float | None, audio: float | None, compressed: bool = False) -> float:
     """Combine calibrated probabilities. Both missing is an error, one missing is allowed."""
     present = [p for p in (video, audio) if p is not None]
     if not present:
@@ -192,7 +200,7 @@ def fuse(video: float | None, audio: float | None) -> float:
         return present[0]
     either = 1 - (1 - present[0]) * (1 - present[1])
     # Shift so that the threshold chosen on validation data sits at exactly 50%.
-    return sigmoid(logit(either) - logit(calibration()["fusion"]["threshold"]))
+    return sigmoid(logit(either) - logit(calibration()["fusion"]["threshold_compressed" if compressed else "threshold"]))
 
 
 def verdict(fake: float) -> dict:
@@ -214,11 +222,14 @@ def _boxed(item: media.FaceFrame) -> str:
     return _encode_png_data_url(image)
 
 
-def _visual_evidence(details: list[dict]) -> list[dict]:
+def _visual_evidence(details: list[dict], compressed: bool) -> list[dict]:
+    """Heatmaps of the model that decides: the Xception for compressed videos, the frame model for all others."""
     frames = [d["frame"] for d in details]
+    model = xception_models()["video"] if compressed else project_models()["image"]
     explained = explain_frames_gradcam(
-        project_models()["image"], [base._tensor_rgb(f.crop) for f in frames], [f.crop for f in frames],
+        model, [base._tensor_rgb(f.crop) for f in frames], [f.crop for f in frames],
         base.DEVICE, timestamps=[f.timestamp for f in frames],
+        target_layer=model.conv4 if compressed else None,
     )["frames_ranked"]
     # The full frame is only kept for the four most suspicious frames, to keep results small.
     for item in explained:
@@ -240,6 +251,8 @@ def _describe(result: dict) -> str:
             parts.append(f"The {name} was scored {part['fake_probability']:.0%} likely to be fake.")
         elif part["status"] != "not_provided":
             parts.append(f"The {name} was not scored: {part['reason']}")
+    if video["status"] == "analysed" and result["warning"]:
+        parts.append("The video was scored by the model that was trained on compressed videos.")
     if video["status"] == audio["status"] == "analysed":
         parts.append("The file is called fake when either part looks fake strongly enough.")
     else:
@@ -257,12 +270,16 @@ def analyse(video_path: Path | None, audio_path: Path | None,
         raise ValueError("At least one file is needed.")
     visual_part = {"status": "not_provided", "reason": "No video was uploaded."}
     audio_part = {"status": "not_provided", "reason": "No sound was uploaded."}
-    p_video = p_audio = None
+    p_video = p_audio = warning = None
+    compressed = False
     sound_source = audio_path
 
     if video_path is not None:
         progress("Reading the video", 10)
         info = media.probe(video_path)
+        compressed = media.strongly_compressed(info)
+        if compressed:
+            warning = COMPRESSION_WARNING
         if sound_source is None:
             if info.has_audio:
                 sound_source = video_path
@@ -278,13 +295,13 @@ def analyse(video_path: Path | None, audio_path: Path | None,
                            "reason": "No face was found in the frames that were checked."}
         else:
             scores, details = scored
-            p_video = calibrated("visual", scores)
+            p_video = calibrated("visual_compressed" if compressed else "visual", scores)
             visual_part = {"status": "analysed", **verdict(p_video), "frames_sampled": sampled,
                            "frames_with_face": len(details),
                            "model_scores": {k: round(sigmoid(v), 4) for k, v in scores.items()}}
             if evidence:
                 progress("Drawing video heatmaps", 55)
-                visual_part["frames"] = _visual_evidence(details)
+                visual_part["frames"] = _visual_evidence(details, compressed)
 
     if sound_source is not None:
         progress("Reading the sound", 65)
@@ -314,14 +331,14 @@ def analyse(video_path: Path | None, audio_path: Path | None,
                 audio_part["spectrogram_start_sec"] = worst["start_sec"]
 
     progress("Combining results", 92)
-    final = fuse(p_video, p_audio)
+    final = fuse(p_video, p_audio, compressed)
     used = [n for n, p in (("video", p_video), ("audio", p_audio)) if p is not None]
     result = {**verdict(final), "mode": "multimodal" if len(used) == 2 else f"{used[0]}_only",
               "modalities_used": used, "video": visual_part, "audio": audio_part,
               "device": str(base.DEVICE), "pipeline_version": PIPELINE_VERSION,
               "fusion_method": "1 - (1 - P_video) x (1 - P_audio), with a threshold chosen on validation data"
               if len(used) == 2 else "Single modality, no fusion",
-              "limitations": LIMITATIONS, "disclaimer": DISCLAIMER}
+              "limitations": LIMITATIONS, "disclaimer": DISCLAIMER, "warning": warning}
     result["explanation"] = _describe(result)
     return result
 

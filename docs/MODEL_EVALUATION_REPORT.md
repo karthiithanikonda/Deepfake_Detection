@@ -1,7 +1,7 @@
 # Model evaluation report
 
-Pipeline version 3.0, measured on 25 December 2026 on **all 3,216 clips of the test split**. Numbers come from
-`evaluation/results_v3/metrics.json`, and the score of every clip is in `evaluation/results_v3/test_predictions.csv`.
+Pipeline version 4.0, measured on 25 December 2026 on **all 3,216 clips of the test split**. Numbers come from
+`evaluation/results_v4/metrics.json`, and the score of every clip is in `evaluation/results_v4/test_predictions.csv`.
 
 ## Result
 
@@ -10,25 +10,25 @@ FAKE is the positive class. FPR is the share of real files called fake. FNR is t
 | | Video | Audio | Video and audio |
 |---|---:|---:|---:|
 | Test clips (real / fake) | 150 / 3,066 | 1,544 / 1,672 | 75 / 3,141 |
-| Accuracy | 0.946 | 0.998 | 0.937 |
-| Balanced accuracy | 0.943 | 0.998 | 0.948 |
+| Accuracy | 0.945 | 0.998 | 0.938 |
+| Balanced accuracy | 0.942 | 0.998 | 0.948 |
 | Precision | 0.997 | 1.000 | 0.999 |
-| Recall | 0.947 | 0.995 | 0.937 |
-| F1 | 0.971 | 0.998 | 0.967 |
-| ROC-AUC | 0.988 | 0.9998 | 0.990 |
-| ROC-AUC, 95% interval | 0.983 to 0.993 | 0.9997 to 1.0000 | 0.984 to 0.994 |
+| Recall | 0.945 | 0.995 | 0.937 |
+| F1 | 0.970 | 0.998 | 0.967 |
+| ROC-AUC | 0.989 | 0.9998 | 0.990 |
+| ROC-AUC, 95% interval | 0.984 to 0.993 | 0.9997 to 1.0000 | 0.984 to 0.995 |
 | FPR | 0.060 | 0.000 | 0.040 |
-| FNR | 0.053 | 0.005 | 0.063 |
-| TN / FP / FN / TP | 141 / 9 / 164 / 2,902 | 1,544 / 0 / 8 / 1,664 | 72 / 3 / 199 / 2,942 |
+| FNR | 0.055 | 0.005 | 0.063 |
+| TN / FP / FN / TP | 141 / 9 / 169 / 2,897 | 1,544 / 0 / 8 / 1,664 | 72 / 3 / 198 / 2,943 |
 
-![Video](evaluation/results_v3/video.png)
-![Audio](evaluation/results_v3/audio.png)
-![Video and audio](evaluation/results_v3/video_and_audio.png)
+![Video](evaluation/results_v4/video.png)
+![Audio](evaluation/results_v4/audio.png)
+![Video and audio](evaluation/results_v4/video_and_audio.png)
 
 Almost all test clips are fake, so accuracy, precision and F1 look better than they would on ordinary videos. Balanced
 accuracy, FPR and FNR do not depend on that mix.
 
-### Before and after the two new models
+### Before and after the new models
 
 Same 3,216 clips. "Before" is pipeline 2.0 with the earlier frame and audio models.
 
@@ -37,7 +37,7 @@ Same 3,216 clips. "Before" is pipeline 2.0 with the earlier frame and audio mode
 | Fully real clips called fake | 27% (20 of 75) | 4% (3 of 75) |
 | Fakes missed, final result | 10.1% | 6.3% |
 | ROC-AUC, final result | 0.913 | 0.990 |
-| ROC-AUC, video | 0.900 | 0.988 |
+| ROC-AUC, video | 0.900 | 0.989 |
 | ROC-AUC, audio | 0.941 | 0.9998 |
 
 ### By type of clip
@@ -57,15 +57,16 @@ The weak point is a fake face with the original voice: about one in eight is mis
 |---|---:|---|
 | MobileNetV3-Small v2, frames | 0.990 | large |
 | VideoDeepfakeNet | 0.788 | small |
-| Xception video, original checkpoint | 0.758 | none, shown for information |
+| Xception video v2 | 0.927 | decides alone for strongly compressed videos, not used for others |
+| Xception video, original checkpoint | 0.758 | not used any more |
 | AudioNet v2 | 0.9998 | large |
 | Xception audio, original checkpoint | 0.731 | small |
 
-The weights were fitted on validation clips. The original video Xception added nothing there, so its weight is zero.
+The weights were fitted on validation clips. The original video Xception added nothing there.
 
-## The two new models
+## The three new models
 
-Both are separate files. The earlier checkpoints were not changed.
+All are separate files. The earlier checkpoints were not changed.
 
 - **AudioNet v2** (`audio_v2_best.pt`, `training/audio/train_audio_v2.py`). The same network, trained again on 4,719 different
   sounds. The silent start is removed, and pieces of random length with varied loudness, noise and bandwidth are used.
@@ -75,11 +76,17 @@ Both are separate files. The earlier checkpoints were not changed.
   690 real and 2,744 fake training clips, with faces cut out exactly as in the app and as many real as fake faces in every
   batch. On validation the ROC-AUC rose from 0.873 to 0.967. A first try with stronger picture changes scored
   worse and was dropped.
+- **Xception video v2** (`Xception_video_v2_best.pt`, `training/video/train_xception_v2.py`). Unchanged architecture, continued
+  from the original FakeAVCeleb video checkpoint on the same 3,434 training clips plus three compressed copies of each. On compressed
+  validation copies its ROC-AUC is 0.883, and 0.836 at half the picture size. The frame model reaches 0.816 and 0.753 there. On
+  normal clips the frame model stays better (0.969 against 0.916), so each model is used where it is stronger.
 
 ## How it was measured
 
-- The new models, the calibration weights and the fusion threshold were chosen on 402 validation clips only. The
-  validation scores are therefore slightly optimistic. The new models were run on the test split once, after that.
+- The new models, the calibration weights and the thresholds were chosen on 402 validation clips and their copies only. The
+  validation scores are therefore slightly optimistic. The test clips were not used to choose the models.
+  After a first look at compressed test copies showed many false alarms, the 10% rule described below was added, again
+  with validation data only.
 - An earlier version of the pipeline had already been measured on the same test split, so the split was not completely unseen.
 - People in the test videos do not appear as video identities in the training or validation split.
 
@@ -87,8 +94,8 @@ Both are separate files. The earlier checkpoints were not changed.
 
 Each side gives a calibrated probability from a logistic regression on its model scores. No weight may be negative, so a
 model that says "fake" never argues for "real". The combination is `1 - (1 - P_video) x (1 - P_audio)`, because the
-dataset calls a file fake when either part is fake. The threshold (0.686) was chosen on validation data and is shifted
-so that the user always sees a 50% limit. If one part is missing, the other is used alone. If both are missing, the
+dataset calls a file fake when either part is fake. The threshold (0.686, and 0.522 for strongly
+compressed videos) was chosen on validation data and is shifted so that the user always sees a 50% limit. If one part is missing, the other is used alone. If both are missing, the
 analysis stops with a message.
 
 ## Does the audio model still use a shortcut?
@@ -106,14 +113,28 @@ fake voices come from one voice-cloning method.
 
 ## What happens with compressed videos
 
-120 test clips were compressed again, as messaging apps do. The audio result did not suffer, the video result did:
+A video counts as strongly compressed below 100 kbit/s, or below 0.02 bits per pixel for large pictures. This caught 95 to 100% of
+the compressed copies and 1% of the original clips in the test split. For these videos the app uses Xception video v2, shows
+a warning, and uses limits that called at most 10% of the real validation copies fake. That is because calling a real
+video fake is the worse mistake.
 
-| Version of the clip | Video ROC-AUC | Real called fake | Fake missed |
-|---|---:|---:|---:|
-| Original | 0.983 | 7% | 7% |
-| Compressed (H.264, CRF 30) | 0.883 | 8% | 47% |
-| Strongly compressed (CRF 36) | 0.831 | 8% | 48% |
-| Half the size, compressed | 0.786 | 40% | 25% |
+All 325 clips of a balanced test sample were compressed again, as messaging apps do. "Before" is the pipeline without
+the new model. The numbers are in `evaluation/results_v4/compressed_*`.
+
+| Copy, final result | ROC-AUC before | now | Real called fake before | now | Fake missed before | now |
+|---|---:|---:|---:|---:|---:|---:|
+| H.264, CRF 30 | 0.949 | 0.951 | 5% | 7% | 24% | 25% |
+| H.264, CRF 36 | 0.925 | 0.944 | 8% | 7% | 27% | 23% |
+| Half the size, CRF 28 | 0.914 | 0.929 | 23% | 12% | 12% | 19% |
+
+| Copy, video part alone | ROC-AUC before | now | Real called fake before | now | Fake missed before | now |
+|---|---:|---:|---:|---:|---:|---:|
+| H.264, CRF 30 | 0.898 | 0.907 | 9% | 5% | 39% | 50% |
+| H.264, CRF 36 | 0.842 | 0.881 | 11% | 7% | 46% | 47% |
+| Half the size, CRF 28 | 0.816 | 0.854 | 40% | 11% | 18% | 39% |
+
+The new model separates real and fake better, and real people are accused less often. The gain is small to moderate, and 46% to 62% of
+the fake faces with a real voice are still missed after compression. The audio result did not suffer.
 
 **A "real" result for a video that was sent through a messaging app or social network is therefore weak evidence.**
 

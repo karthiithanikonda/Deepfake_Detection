@@ -1,9 +1,12 @@
 """Run every model on a list of clips and save the raw scores to CSV.
 
     python -m evaluation.score_clips --root <dataset folder> --list clips.txt --out scores.csv
+
+Add for example --compress 30 224 to score copies that were compressed again like in messaging apps.
 """
 import argparse
 import csv
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -19,10 +22,18 @@ def score(path: Path) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         samples = media.extract_audio(path, Path(tmp) / "a.wav")
     audio = pipeline.audio_scores(samples)
-    row = {"leading_silence_ms": round(media.strip_lead(samples)[1], 2)}
-    row.update(visual[0] if visual else dict.fromkeys(pipeline.VISUAL_FEATURES, ""))
+    row = {"leading_silence_ms": round(media.strip_lead(samples)[1], 2),
+           "compressed": int(media.strongly_compressed(info))}
+    row.update(visual[0] if visual else dict.fromkeys(pipeline.VISUAL_FEATURES + pipeline.COMPRESSED_FEATURES, ""))
     row.update(audio[0] if audio else dict.fromkeys(pipeline.AUDIO_FEATURES, ""))
     return row
+
+
+def recompress(source: Path, target: Path, quality: int, size: int) -> None:
+    """H.264 with the given CRF (higher is worse) and picture size, and AAC sound with 48 kbit/s."""
+    subprocess.run([media.ffmpeg_path(), "-nostdin", "-loglevel", "error", "-y", "-i", str(source), "-vf",
+                    f"scale={size}:{size}", "-c:v", "libx264", "-crf", str(quality), "-pix_fmt", "yuv420p", "-c:a", "aac",
+                    "-b:a", "48k", str(target)], check=True, capture_output=True)
 
 
 def main() -> None:
@@ -31,6 +42,7 @@ def main() -> None:
     parser.add_argument("--list", type=Path, required=True, help="one relative path per line")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--part", default="0/1", help="for example 0/4 to do the first quarter")
+    parser.add_argument("--compress", type=int, nargs=2, metavar=("CRF", "SIZE"), help="score compressed copies")
     args = parser.parse_args()
     index, parts = map(int, args.part.split("/"))
     if parts > 1:
@@ -40,8 +52,13 @@ def main() -> None:
         writer = None
         for relative in paths:
             category = relative.split("/")[0]
-            row = {"relative_path": relative, "video_fake": int(category.startswith("FakeVideo")),
-                   "audio_fake": int(category.endswith("FakeAudio")), **score(args.root / relative)}
+            with tempfile.TemporaryDirectory() as tmp:
+                clip = args.root / relative
+                if args.compress:
+                    clip = Path(tmp) / "copy.mp4"
+                    recompress(args.root / relative, clip, *args.compress)
+                row = {"relative_path": relative, "video_fake": int(category.startswith("FakeVideo")),
+                       "audio_fake": int(category.endswith("FakeAudio")), **score(clip)}
             if writer is None:
                 writer = csv.DictWriter(handle, fieldnames=list(row))
                 writer.writeheader()

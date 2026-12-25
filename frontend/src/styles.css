@@ -94,6 +94,7 @@ summary { cursor: pointer; }
 
 .notice { padding: 11px 14px; border-radius: 9px; margin: 12px 0; }
 .notice.error { background: #351b27; color: #ffb9b9; border: 1px solid #6d3445; }
+.notice.warning { background: #2c2619; border: 1px solid #66522c; }
 .notice.confirm { background: #2c2619; border: 1px solid #66522c; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
 .notice.confirm span:last-child { display: flex; gap: 8px; }
 

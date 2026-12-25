@@ -47,6 +47,7 @@ class MediaInfo:
     height: int = 0
     fps: float = 0.0
     video_codec: str | None = None
+    video_kbps: float = 0.0
     audio_codec: str | None = None
     audio_sample_rate: int | None = None
     container: str | None = None
@@ -105,10 +106,22 @@ def probe(path: Path) -> MediaInfo:
         out.fps = round(float(num) / float(den), 3) if float(den or 0) else 0.0
         out.width, out.height = int(video.get("width") or 0), int(video.get("height") or 0)
         out.video_codec = video.get("codec_name")
+        # MKV and WebM only store the rate of the whole file, so the sound is taken off.
+        rate = float(video.get("bit_rate") or 0)
+        if not rate:
+            rate = float(fmt.get("bit_rate") or 0) - float((audio or {}).get("bit_rate") or 0)
+        out.video_kbps = round(max(0.0, rate) / 1000, 1)
     if audio:
         out.audio_codec = audio.get("codec_name")
         out.audio_sample_rate = int(audio.get("sample_rate") or 0) or None
     return out
+
+
+def strongly_compressed(info: MediaInfo) -> bool:
+    """True when little detail can be left. Of the original dataset clips about 1 in 40 falls below 100 kbit/s, of
+    copies compressed again like in messaging apps nearly all do. The second limit is the same idea for large pictures."""
+    limit = max(100.0, 0.02 * info.width * info.height * (info.fps or 25) / 1000)
+    return 0 < info.video_kbps < limit
 
 
 def validate(path: Path, kind: str, max_seconds: float) -> MediaInfo:

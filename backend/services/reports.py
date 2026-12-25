@@ -21,7 +21,7 @@ RED, GREEN = colors.HexColor("#b3261e"), colors.HexColor("#1b7f56")
 MODEL_NAMES = {
     "video_net": "VideoDeepfakeNet (Phase 12, frame sequence)",
     "image_net": "MobileNetV3-Small v2 (single frames)",
-    "xception_video": "Xception, original FakeAVCeleb video checkpoint",
+    "xception_video": "Xception v2 (decides for strongly compressed videos)",
     "audio_net": "AudioNet v2 (trained without the silence clue, spectrogram)",
     "xception_audio": "Xception, original FakeAVCeleb audio checkpoint",
 }
@@ -110,6 +110,7 @@ def build(analysis: dict, result: dict, target: Path) -> Path:
         _text(TITLE, H1), _text("Forensic analysis report", BODY), _text(LABEL, SMALL), Spacer(1, 8),
         _text(f"Final result: {result['prediction']}", verdict),
         _text(f"Confidence {_percent(result['confidence'])} ({result['strength']}). {result['explanation']}"),
+        *([_text(f"Warning: {result['warning']}")] if result.get("warning") else []),
         _text("File", H2),
         _table([
             ["Analysis ID", analysis["analysis_id"]], ["File", name], ["Type", analysis["media_type"]],

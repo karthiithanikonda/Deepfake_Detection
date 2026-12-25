@@ -53,6 +53,16 @@ def test_bad_media_is_refused(files, name, kind, message):
         media.validate(files[name], kind, 60)
 
 
+def test_strong_compression_is_noticed(files, tmp_path):
+    from .conftest import make
+
+    noise = ("-f", "lavfi", "-i", "testsrc=size=224x224:rate=25:duration=3,noise=alls=20:allf=t", "-pix_fmt", "yuv420p")
+    for name, rate in (("good.mp4", "400k"), ("good.mkv", "400k"), ("poor.mp4", "40k"), ("poor.mkv", "40k")):
+        info = media.probe(make(tmp_path / name, *noise, "-c:v", "libx264", "-b:v", rate, "-maxrate", rate, "-bufsize", rate))
+        assert media.strongly_compressed(info) == name.startswith("poor"), (name, info.video_kbps)
+    assert not media.strongly_compressed(media.probe(files["tone"]))
+
+
 def test_every_model_loads_and_gives_two_outputs():
     assert pipeline.model_status()["ready"]
     batch = torch.zeros(1, 3, 224, 224)
@@ -72,6 +82,8 @@ def test_fusion_rules():
     assert pipeline.fuse(threshold, 0.0) == pytest.approx(0.5, abs=1e-6)
     assert pipeline.fuse(0.95, 0.05) > 0.5 and pipeline.fuse(0.05, 0.95) > 0.5
     assert pipeline.fuse(0.1, 0.1) < 0.5
+    limit = pipeline.calibration()["fusion"]["threshold_compressed"]
+    assert pipeline.fuse(limit, 0.0, compressed=True) == pytest.approx(0.5, abs=1e-6)
     with pytest.raises(MediaValidationError):
         pipeline.fuse(None, None)
 
@@ -88,3 +100,16 @@ def test_the_sound_does_not_give_its_class_away_by_its_start(samples, tmp_path):
         silence = np.zeros(800, np.float32)
         changed = [pipeline.audio_scores(s)[0] for s in (sound, np.concatenate([silence, sound]), sound[3200:])]
         assert len({pipeline.verdict(pipeline.calibrated("audio", s))["prediction"] for s in changed}) == 1
+
+
+def test_starting_again_finds_the_running_app():
+    from scripts.run_app import listening_process
+
+    table = """
+  Proto  Local Address          Foreign Address        State           PID
+  TCP    127.0.0.1:8001         127.0.0.1:52011        ESTABLISHED     77
+  TCP    127.0.0.1:80010        0.0.0.0:0              LISTENING       88
+  TCP    127.0.0.1:8001         0.0.0.0:0              LISTENING       4321
+"""
+    assert listening_process(table, 8001) == "4321"
+    assert listening_process(table, 9000) is None

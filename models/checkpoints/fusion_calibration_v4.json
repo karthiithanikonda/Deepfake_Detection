@@ -1,18 +1,26 @@
 {
-  "fitted_on": "402 clips from the validation split",
+  "fitted_on": "402 clips from the validation split, and 804 compressed copies",
   "visual": {
     "features": [
       "video_net",
-      "image_net",
-      "xception_video"
+      "image_net"
     ],
     "weights": [
       0.104084,
-      0.911925,
-      0.0
+      0.911925
     ],
     "intercept": -1.385142,
     "clips": 402
+  },
+  "visual_compressed": {
+    "features": [
+      "xception_video"
+    ],
+    "weights": [
+      0.614209
+    ],
+    "intercept": -1.328461,
+    "clips": 804
   },
   "audio": {
     "features": [
@@ -28,6 +36,7 @@
   },
   "fusion": {
     "rule": "1-(1-video)*(1-audio)",
-    "threshold": 0.686257
+    "threshold": 0.686257,
+    "threshold_compressed": 0.522406
   }
 }

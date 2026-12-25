@@ -1,0 +1,97 @@
+{
+  "clips": 325,
+  "skipped": 0,
+  "strongly_compressed": 313,
+  "models": {
+    "Video": {
+      "clips": 325,
+      "real": 150,
+      "fake": 175,
+      "accuracy": 0.7076923076923077,
+      "balanced_accuracy": 0.7247619047619047,
+      "precision": 0.9166666666666666,
+      "recall": 0.5028571428571429,
+      "f1": 0.6494464944649446,
+      "roc_auc": 0.9071619047619046,
+      "roc_auc_95_low": 0.8742501277146765,
+      "roc_auc_95_high": 0.9369457946427416,
+      "fpr": 0.05333333333333334,
+      "fnr": 0.49714285714285716,
+      "tn": 142,
+      "fp": 8,
+      "fn": 87,
+      "tp": 88
+    },
+    "Audio": {
+      "clips": 325,
+      "real": 175,
+      "fake": 150,
+      "accuracy": 0.9907692307692307,
+      "balanced_accuracy": 0.99,
+      "precision": 1.0,
+      "recall": 0.98,
+      "f1": 0.98989898989899,
+      "roc_auc": 0.9992761904761905,
+      "roc_auc_95_low": 0.9973101729172181,
+      "roc_auc_95_high": 1.0,
+      "fpr": 0.0,
+      "fnr": 0.02,
+      "tn": 175,
+      "fp": 0,
+      "fn": 3,
+      "tp": 147
+    },
+    "Video and audio": {
+      "clips": 325,
+      "real": 75,
+      "fake": 250,
+      "accuracy": 0.7907692307692308,
+      "balanced_accuracy": 0.8406666666666667,
+      "precision": 0.9739583333333334,
+      "recall": 0.748,
+      "f1": 0.8461538461538461,
+      "roc_auc": 0.9511466666666667,
+      "roc_auc_95_low": 0.9254034245440915,
+      "roc_auc_95_high": 0.9730768944879356,
+      "fpr": 0.06666666666666667,
+      "fnr": 0.252,
+      "tn": 70,
+      "fp": 5,
+      "fn": 63,
+      "tp": 187
+    }
+  },
+  "single_models_auc": {
+    "video_net": 0.7521142857142857,
+    "image_net": 0.8936380952380952,
+    "xception_video": 0.9093333333333333,
+    "audio_net": 0.9992761904761905,
+    "xception_audio": 0.792304761904762
+  },
+  "called_fake_by_category": {
+    "FakeVideo-FakeAudio": {
+      "clips": 75,
+      "video": 0.6266666666666667,
+      "audio": 0.96,
+      "final": 0.9866666666666667
+    },
+    "FakeVideo-RealAudio": {
+      "clips": 100,
+      "video": 0.41,
+      "audio": 0.0,
+      "final": 0.38
+    },
+    "RealVideo-FakeAudio": {
+      "clips": 75,
+      "video": 0.04,
+      "audio": 1.0,
+      "final": 1.0
+    },
+    "RealVideo-RealAudio": {
+      "clips": 75,
+      "video": 0.06666666666666667,
+      "audio": 0.0,
+      "final": 0.06666666666666667
+    }
+  }
+}
