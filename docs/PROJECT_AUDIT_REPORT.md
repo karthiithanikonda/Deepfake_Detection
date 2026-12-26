@@ -31,7 +31,7 @@ The original folder was not changed.
 | React pages | one dashboard page | PASS, all pages, desktop and phone width | cloud, Chromium |
 | PDF report | NOT IMPLEMENTED (JSON and Markdown) | PASS | cloud |
 | Evaluation with ROC and confusion matrix | PARTIALLY COMPLETED | PASS on all 3,216 test clips | cloud |
-| Automated tests | 6 tests | PASS, 39 tests, on SQLite and PostgreSQL. On the laptop the 36 tests of pipeline 3.0 passed, version 4.0 was not run there yet | cloud, laptop |
+| Automated tests | 6 tests | PASS, 39 tests, on SQLite and PostgreSQL | cloud and laptop (SQLite) |
 | Running on the laptop itself | earlier version ran there | PASS for start, page, account and database, and for analysing real clips in the automated tests. Upload through the page there: NOT TESTED | laptop |
 | PostgreSQL on the laptop | not installed | PASS, version 16 installed, connected with `scripts/setup_database.bat` | laptop |
 | Docker files | present, SQLite | NOT TESTED: rewritten, no Docker engine was available | none |

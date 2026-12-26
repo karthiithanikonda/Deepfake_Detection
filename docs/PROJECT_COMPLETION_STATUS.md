@@ -22,7 +22,7 @@
 | Security checks | done, see `docs/SECURITY_CHECKLIST.md` |
 | Unit, integration and end-to-end tests | done, 39 tests and one browser check |
 | README and setup guide | done |
-| Start on the Windows laptop, tests with real clips there | done with pipeline 3.0 (36 tests). For 4.0 double-click `scripts\run_tests.bat` |
+| Start on the Windows laptop, tests with real clips there | done, 39 of 39 pass |
 | Upload a file through the web page on the Windows laptop | open, needs a person. The same step passes in the automated tests there |
 | Docker | written, not tested, not needed on the laptop |
 
