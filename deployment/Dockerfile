@@ -21,8 +21,8 @@ COPY database database
 COPY alembic.ini ./
 COPY --from=web /web/dist frontend/dist
 RUN useradd --create-home app \
-    && mkdir -p models/checkpoints backend/fullstack_uploads backend/fullstack_results backend/fullstack_data \
-    && chown -R app backend/fullstack_uploads backend/fullstack_results backend/fullstack_data
+    && mkdir -p models/checkpoints backend/results backend/fullstack_uploads backend/fullstack_results backend/fullstack_data \
+    && chown -R app backend/results backend/fullstack_uploads backend/fullstack_results backend/fullstack_data
 USER app
 EXPOSE 8001
 CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8001"]

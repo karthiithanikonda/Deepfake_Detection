@@ -34,7 +34,7 @@ The original folder was not changed.
 | Automated tests | 6 tests | PASS, 39 tests, on SQLite and PostgreSQL | cloud and laptop (SQLite) |
 | Running on the laptop itself | earlier version ran there | PASS for start, page, account and database, and for analysing real clips in the automated tests. Upload through the page there: NOT TESTED | laptop |
 | PostgreSQL on the laptop | not installed | PASS, version 16 installed, connected with `scripts/setup_database.bat` | laptop |
-| Docker files | present, SQLite | NOT TESTED: rewritten, no Docker engine was available | none |
+| Docker files | present, SQLite | PASS: app and PostgreSQL start, real and fake clip analysed, PDF made. For this test FFmpeg and PyTorch came from other download addresses than in the Dockerfile | cloud |
 
 ## Compatibility notes
 

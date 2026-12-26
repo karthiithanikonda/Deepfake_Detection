@@ -64,7 +64,8 @@ password to `.env`, which Git ignores. Without this step the app uses a local SQ
 
 `.env.example` lists all other settings. Set your own `SECRET_KEY` before running the app for other people. With Docker Desktop, the
 database can run in a container instead: fill in `.env` from `.env.example`, then
-`docker compose --env-file .env -f deployment/docker-compose.yml up -d db`. The Docker files have not been tested yet.
+`docker compose --env-file .env -f deployment/docker-compose.yml up -d db`. The Docker version was tested on Linux with a real
+and a fake video, not yet with Docker Desktop on Windows.
 
 ### 5. Web page
 

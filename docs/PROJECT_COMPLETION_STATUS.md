@@ -24,7 +24,7 @@
 | README and setup guide | done |
 | Start on the Windows laptop, tests with real clips there | done, 39 of 39 pass |
 | Upload a file through the web page on the Windows laptop | open, needs a person. The same step passes in the automated tests there |
-| Docker | written, not tested, not needed on the laptop |
+| Docker | done, started on Linux with PostgreSQL and analysed a real and a fake video. Not tried on Windows, not needed on the laptop |
 
 ## Research work that remains
 
