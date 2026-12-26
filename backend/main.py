@@ -40,7 +40,7 @@ from .schemas.responses import (
 )
 from .core.settings import ROOT, get_settings
 
-VERSION = "3.0.0"
+VERSION = "4.0.0"
 FRONTEND_DIST = ROOT / "frontend" / "dist"
 CHUNK = 1024 * 1024
 MAX_ACTIVE_PER_USER = 5

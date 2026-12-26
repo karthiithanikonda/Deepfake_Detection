@@ -12,6 +12,14 @@ of manipulation.
   material from other sources are much harder.
 - **State of the project:** [PROJECT_COMPLETION_STATUS.md](docs/PROJECT_COMPLETION_STATUS.md)
 
+## Screenshots
+
+| Dashboard | Video and sound |
+|---|---|
+| ![Dashboard](docs/images/dashboard.png) | ![Result of a fake video](docs/images/video_result.png) |
+| **Upload** | **Sound with spectrogram and heatmap** |
+| ![Upload page](docs/images/upload.png) | ![Result of a fake voice](docs/images/audio_result.png) |
+
 ## Set up on Windows
 
 Run every command in PowerShell from the project folder.
